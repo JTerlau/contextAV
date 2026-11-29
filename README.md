@@ -61,7 +61,7 @@ All three use the same inference scheme as fig1: Spearman ρ, bootstrap CIs, per
 |---|---|
 | `accuracy.xlsx` | 19 × 4: `acc_withinA`, `acc_withinV`, `acc_crossAV`, `acc_crossVA` |
 | `dHFA_perElectrode.xlsx` | 372 context-general electrodes: `subID`, `dHFA_vis`, `dHFA_aud` |
-| `binary_network_masks.xlsx` | Same 372 electrodes: in/out flags for `MDN`, `SAN`, `SMN`, `DMN` |
+| `binary_network_masks.csv` | Same 372 electrodes: `subID` plus in/out flags (0/1) for `MDN`, `SAN`, `SMN`, `DMN` |
 | `<network>_7mmradius_network_profile.csv` | Per electrode: `minDiff` and normative `Connectivity` (Fisher z) to that network, at a 7 mm seed radius |
 
 ### normative_connectome_approach/

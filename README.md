@@ -1,49 +1,142 @@
-# fig3 — Network assignment and visualization
+# contextAV
 
-Code for assigning iEEG electrodes to canonical cortical networks and testing
-whether anticipatory high-frequency activity scales with network membership.
+Analysis code and source data for an intracranial EEG (iEEG) study of context-dependent
+anticipation across a **visual** and an **auditory** version of the same task.
 
-## Scripts
+Across 19 patients the analyses relate three quantities to each other:
 
-| Script | Purpose |
+- **ΔRT** — the behavioural benefit of a predictive context (reaction-time difference
+  between conditions), computed separately for the visual and the auditory task;
+- **ΔHFA** — the anticipatory high-frequency-activity difference (70–150 Hz, −0.5 to 0 s
+  before the target) per electrode, again per task;
+- **network membership / connectivity** — where an electrode sits relative to canonical
+  cortical networks, either by atlas overlap or by its normative resting-state
+  functional connectivity profile.
+
+The repository is organised by figure. Each folder contains the scripts that produce the
+panels of that figure and, where the raw iEEG cannot be shared, the plotted values as
+source data.
+
+```
+contextAV/
+├── fig1/   behaviour: ΔRT visual vs. ΔRT auditory
+├── fig2/   ΔHFA vs. ΔRT, and ΔHFA visual vs. auditory
+└── fig3/   cross-task decoding and network/connectivity analyses
+    └── normative_connectome_approach/   seed-based connectome pipeline (own README)
+```
+
+---
+
+## fig1 — Behaviour
+
+| File | Purpose |
 |---|---|
-| `electrodes_in_networks.m` | Assigns each electrode to the MD, CON (SalVentAttn), and FPCN (Cont) networks by nearest-voxel distance in MNI space |
-| `test_networks.m` | Loads atlases, calls `electrodes_in_networks`, fits a linear mixed-effects model of anticipatory HFA difference against network membership, and plots results |
-| `lookup_reg.m` | Labels each electrode with its Brainnetome and Schaefer parcel for anatomical reference |
-| `plot_networks.m` | Renders network masks on the Conte69 surface using BrainSpace |
+| `plot_RTdiff_scatter.m` | Spearman correlation between ΔRT in the visual and the auditory task, with bootstrap CIs (`bootci`, 1e5 resamples) and a 1e4-iteration permutation test; plots the ρ-with-CI strip and the subject scatter, saved as SVG |
+| `RTdiff.xlsx` | Source data: one row per subject, columns `RTdiff_visual`, `RTdiff_auditory` |
 
-## Required atlases
+## fig2 — Anticipatory HFA and behaviour
 
-### Multiple-Demand (MD) network mask
-- **File:** `allParcels-MD-HE197.nii` (whole MD) or `MDnetwork.nii` (core only)
-- **Source:** Fedorenko Lab, MIT — [https://www.evlab.mit.edu/resources-all/download-parcels](https://www.evlab.mit.edu/resources-all/download-parcels)
-- Derived from fMRI in 197 participants; available in MNI152 2 mm space.
+| File | Purpose |
+|---|---|
+| `corr_dHFA_dRT.m` | Correlates ΔRT with mean ΔHFA across electrodes, separately for context-general (`gen`) and context-selective (`sel`) channels; set `context` to `'contextV'` or `'contextA'` at the top. Subjects with fewer than 3 qualifying channels are set to NaN |
+| `corr_hfaDiff_A_V.m` | Correlates ΔHFA in the visual with ΔHFA in the auditory task over context-general channels |
+| `corr_RTdiff_res.m` | Repeats the fig1 ΔRT correlation after regressing ΔHFA out of ΔRT in each task, and tests the change in ρ with a sign-flip permutation test |
+| `source data/data_vis.xlsx`, `source data/data_aud.xlsx` | One row per subject, columns `dRT`, `dHFA_gen`, `dHFA_sel` |
 
-### Schaefer 400-parcel, 17-network atlas
-- **Files:**
-  - `Schaefer2018_400Parcels_17Networks_order_FSLMNI152_1mm.nii` (for `lookup_reg.m` and `plot_networks.m`)
-  - `Schaefer2018_400Parcels_17Networks_order_FSLMNI152_2mm.nii` (for `test_networks.m`)
-  - `Schaefer2018_400Parcels_17Networks_order.txt` (parcel label table)
-- **Source:** Yeo Lab — [https://github.com/ThomasYeoLab/CBIG/tree/master/stable_projects/brain_parcellation/Schaefer2018_LocalGlobal/Parcellations](https://github.com/ThomasYeoLab/CBIG/tree/master/stable_projects/brain_parcellation/Schaefer2018_LocalGlobal/Parcellations)
-- The CON mask uses parcels whose names contain `SalVentAttn`; the FPCN mask uses parcels containing `Cont`.
+All three use the same inference scheme as fig1: Spearman ρ, bootstrap CIs, permutation p-values.
 
-### Brainnetome Atlas (BNA)
-- **File:** `BNA_MPM_thr25_1.25mm.nii`
-- **Source:** Bundled with FieldTrip (`fieldtrip/template/atlas/brainnetome/`), or directly from [http://atlas.brainnetome.org](http://atlas.brainnetome.org)
-- Used in `lookup_reg.m` for anatomical labeling of electrodes only; not used for network assignment.
+## fig3 — Cross-task decoding and networks
 
-## Dependencies
+| File | Purpose |
+|---|---|
+| `cross_decoding.m` | Per subject: regularised LDA (`fitcdiscr`, γ = 0.5, uniform priors) on time-averaged HFA (−0.5 to 0 s) over context-general channels. Within-task accuracy is leave-one-out cross-validated; cross-task accuracy trains on one modality and tests on the other (V→A and A→V). Saves `<subID>_cross_decoding.mat` |
+| `plot_boxplot_crossdec.m` | Collects the four accuracies per subject, tests each against chance (one-sided Wilcoxon signed-rank vs. 0.5), and draws the box plots |
+| `electrodes_in_networks.m` | Assigns electrodes to network masks by nearest-voxel distance in MNI space: the Multiple-Demand mask, and Schaefer parcels selected by label (`SalVentAttn`, `Cont`, …). Returns per-network `inside` flags and distances |
+| `test_networks.m` | Loads the atlases, calls `electrodes_in_networks` per subject, forms `minDiff = min(ΔHFA_visual, ΔHFA_auditory)` per electrode, and fits `minDiff ~ network + (1|subject)` with `fitlme` for each network (Bonferroni-corrected across networks); plots the ΔHFA scatter, the electrode render and the in/out violin plots |
+| `plot_network_conn_scatter.m` | Same mixed model on the connectome-derived profiles (`Connectivity ~ minDiff + (1|subject)`) for MD, SalVentAttn, SomMot and Default, with the scatter and fitted CI band |
 
-- **FieldTrip** (tested with `fieldtrip-20241025`) — `ft_read_mri`, `ft_read_atlas`
-  [https://www.fieldtriptoolbox.org/download](https://www.fieldtriptoolbox.org/download)
-- **BrainSpace** — `load_conte69`, `load_parcellation`, `plot_hemispheres` (used in `plot_networks.m`)
-  [https://brainspace.readthedocs.io](https://brainspace.readthedocs.io)
+### fig3 source data
 
-## Usage
+| File | Contents |
+|---|---|
+| `accuracy.xlsx` | 19 × 4: `acc_withinA`, `acc_withinV`, `acc_crossAV`, `acc_crossVA` |
+| `dHFA_perElectrode.xlsx` | 372 context-general electrodes: `subID`, `dHFA_vis`, `dHFA_aud` |
+| `binary_network_masks.xlsx` | Same 372 electrodes: in/out flags for `MDN`, `SAN`, `SMN`, `DMN` |
+| `<network>_7mmradius_network_profile.csv` | Per electrode: `minDiff` and normative `Connectivity` (Fisher z) to that network, at a 7 mm seed radius |
 
-1. Download the MD and Schaefer atlases and note their paths.
-2. In `test_networks.m`, set `md_file` and `schaefer_file` to the 2 mm NIfTI files.
-3. In `electrodes_in_networks.m`, set `schaefer_txt` to the path of the Schaefer label `.txt` file.
-4. Run `test_networks.m`. It calls `electrodes_in_networks` per subject, fits the LME model, and produces the coefficient plot and electrode scatter.
+### normative_connectome_approach/
 
-The electrode-to-region lookup (`lookup_reg.m`) runs separately and saves `_reg.mat` files per subject; these are consumed by `test_networks.m`.
+Seed-based pipeline that estimates each electrode's whole-brain functional connectivity
+from the GSP 1000 normative connectome (via Lead-DBS) and summarises it per Yeo network,
+for seed radii of 5–10 mm. It has its own README with the step-by-step instructions, plus
+`config.sh` (cluster paths) and `requirements.txt` (Python environment). The SLURM submit
+scripts assume a cluster; its output tables under `dfs/network_profiles/` are committed,
+so the statistics — fitted in `plot_network_conn_scatter.m` — can be reproduced without
+rerunning the connectome step.
+
+---
+
+## Requirements
+
+**MATLAB** (tested with R2023b) with the Statistics and Machine Learning Toolbox
+(`fitlme`, `fitcdiscr`, `bootci`, `signrank`), plus:
+
+- [FieldTrip](https://www.fieldtriptoolbox.org/download) (tested with `fieldtrip-20241025`) — `ft_read_mri`, `ft_read_atlas`
+- [cbrewer2](https://www.mathworks.com/matlabcentral/fileexchange/58350) — colormaps in `test_networks.m`
+- `violinPlot` (Distribution Plot toolbox) — violins in `test_networks.m`
+
+**Python ≥ 3.11** for the connectome pipeline: `pip install -r fig3/normative_connectome_approach/requirements.txt`
+(nibabel, nilearn, pandas, statsmodels, matplotlib).
+
+### Project helper functions
+
+The figure scripts call lab-internal helpers that live in the main analysis repository,
+not here. They are needed only to rerun an analysis from the raw iEEG data — the plotting
+and statistics can be reproduced from the source-data tables above.
+
+| Helper | Role |
+|---|---|
+| `run_startup(profile)` | Returns `env` with `env.subjects` and the data paths (`env.path.data`, `env.path.main`); profiles used here are `'local'` and `'cluster_local'` |
+| `iEEG_context_func_behavdata(subjects, flag)` | Returns `behavdata`, including `behavdata.RTdiff.visual` / `.auditory` |
+| `get_chIdx(env, subID)` | Logical channel indices: `.gen` (context-general) and `.sel.(context)` (context-selective) |
+| `jt_shuffle`, `sem`, `AVcolors`, `plot_elecs_dfbeta` | Permutation shuffling, standard error, the figure colour scheme, surface rendering of electrodes |
+
+Expected per-subject data files under `env.path.data/<contextV|contextA>/<subID>/`:
+`<subID>_hfa.mat`, `<subID>_hfa_diff.mat`, `<subID>_hfa_responses.mat`, `<subID>_reg.mat`
+(electrode positions and anatomical labels), `<subID>_cross_decoding.mat`.
+
+## Atlases
+
+Not redistributed here — download and point the scripts at them.
+
+| Atlas | Files | Source |
+|---|---|---|
+| Multiple-Demand (MD) | `allParcels-MD-HE197.nii` (whole MD) or `MDnetwork.nii` (core) | [Fedorenko Lab, MIT](https://www.evlab.mit.edu/resources-all/download-parcels) — fMRI in 197 participants, MNI152 2 mm |
+| Schaefer 2018, 400 parcels | `Schaefer2018_400Parcels_17Networks_order_FSLMNI152_2mm.nii` + `..._order.txt` (fig3 MATLAB); `..._7Networks_..._2mm.nii.gz` + `.txt` (connectome pipeline) | [Yeo Lab / CBIG](https://github.com/ThomasYeoLab/CBIG/tree/master/stable_projects/brain_parcellation/Schaefer2018_LocalGlobal/Parcellations) |
+
+In `electrodes_in_networks.m` the CON mask is built from Schaefer parcels whose names
+contain `SalVentAttn` and the FPCN mask from those containing `Cont`.
+
+## Paths to set before running
+
+The scripts contain hard-coded or placeholder paths that must be edited for your machine:
+
+1. `fig3/test_networks.m` — `md_file` and `schaefer_file` (absolute paths to the 2 mm NIfTIs).
+2. `fig3/electrodes_in_networks.m` — `schaefer_txt` (the Schaefer label `.txt`); it is a
+   placeholder comment and MATLAB will not run the file until it is filled in.
+3. `fig3/plot_network_conn_scatter.m` — the line assigning `T` must load the
+   `<network>_7mmradius_network_profile.csv` files (e.g. with `readtable`); likewise a placeholder.
+4. `fig3/normative_connectome_approach/config.sh` — `LEAD_DIR`, `SPM_DIR`, `MATLAB_MODULE`.
+
+## Reproducing a figure from source data
+
+Every panel's plotted values are in the `source data` folders (`fig1/RTdiff.xlsx` for
+fig1). Load the table and skip the per-subject loop at the top of the corresponding
+script; the statistics below it run unchanged, e.g.
+
+```matlab
+T = readtable('fig1/RTdiff.xlsx');
+r  = corr(T.RTdiff_visual, T.RTdiff_auditory, 'type', 'spearman', 'rows', 'complete');
+ci = bootci(100000, @(x,y) corr(x, y, 'type', 'spearman', 'rows', 'complete'), ...
+            T.RTdiff_visual, T.RTdiff_auditory);
+```

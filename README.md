@@ -14,8 +14,7 @@ Across 19 patients the analyses relate three quantities to each other:
   functional connectivity profile.
 
 The repository is organised by figure. Each folder contains the scripts that produce the
-panels of that figure and, where the raw iEEG cannot be shared, the plotted values as
-source data.
+panels of that figure and the plotted values as source data.
 
 ```
 contextAV/

@@ -31,26 +31,26 @@ contextAV/
 
 | File | Purpose |
 |---|---|
-| `plot_RTdiff_scatter.m` | Spearman correlation between ΔRT in the visual and the auditory task, with bootstrap CIs (`bootci`, 1e5 resamples) and a 1e4-iteration permutation test; plots the ρ-with-CI strip and the subject scatter, saved as SVG |
+| `plot_RTdiff_scatter.m` | Spearman correlation between ΔRT in the visual and the auditory task, with bootstrap CIs (`bootci`, 1e5 resamples) and a 1e4-iteration permutation test; plots the spearman rho with CI bar and the subject scatter, saved as SVG |
 | `RTdiff.xlsx` | Source data: one row per subject, columns `RTdiff_visual`, `RTdiff_auditory` |
 
 ## fig2 — Anticipatory HFA and behaviour
 
 | File | Purpose |
 |---|---|
-| `corr_dHFA_dRT.m` | Correlates ΔRT with mean ΔHFA across electrodes, separately for context-general (`gen`) and context-selective (`sel`) channels; set `context` to `'contextV'` or `'contextA'` at the top. Subjects with fewer than 3 qualifying channels are set to NaN |
-| `corr_hfaDiff_A_V.m` | Correlates ΔHFA in the visual with ΔHFA in the auditory task over context-general channels |
-| `corr_RTdiff_res.m` | Repeats the fig1 ΔRT correlation after regressing ΔHFA out of ΔRT in each task, and tests the change in ρ with a sign-flip permutation test |
+| `corr_dHFA_dRT.m` | Correlates ΔRT with mean ΔHFA across electrodes, separately for modality-general (`gen`) and modality-selective (`sel`) channels; set `context` to `'contextV'` or `'contextA'` at the top. Subjects with fewer than 3 qualifying channels are set to NaN |
+| `corr_hfaDiff_A_V.m` | Correlates ΔHFA in the visual with ΔHFA in the auditory task over modality-general channels |
+| `corr_RTdiff_res.m` | Repeats the fig1 ΔRT correlation after regressing ΔHFA out of ΔRT in each task, and tests the change in spearman rho |
 | `source data/data_vis.xlsx`, `source data/data_aud.xlsx` | One row per subject, columns `dRT`, `dHFA_gen`, `dHFA_sel` |
 
-All three use the same inference scheme as fig1: Spearman ρ, bootstrap CIs, permutation p-values.
+All three analyses use the same inference scheme as fig1: Spearman rho, bootstrap CIs, permutation p-values.
 
 ## fig3 — Cross-task decoding and networks
 
 | File | Purpose |
 |---|---|
-| `cross_decoding.m` | Per subject: regularised LDA (`fitcdiscr`, γ = 0.5, uniform priors) on time-averaged HFA (−0.5 to 0 s) over context-general channels. Within-task accuracy is leave-one-out cross-validated; cross-task accuracy trains on one modality and tests on the other (V→A and A→V). Saves `<subID>_cross_decoding.mat` |
-| `plot_boxplot_crossdec.m` | Collects the four accuracies per subject, tests each against chance (one-sided Wilcoxon signed-rank vs. 0.5), and draws the box plots |
+| `cross_decoding.m` | Per subject: regularised LDA (`fitcdiscr`, γ = 0.5, uniform priors) on time-averaged HFA (−0.5 to 0 s) over modality-general channels. Within-task accuracy is leave-one-out cross-validated; cross-task accuracy trains on one modality and tests on the other (V→A and A→V). Saves `<subID>_cross_decoding.mat` |
+| `plot_boxplot_crossdec.m` | Collects the four accuracies per subject, tests accuracies against chance (one-sided Wilcoxon signed-rank vs. 0.5), and draws the box plots |
 | `electrodes_in_networks.m` | Assigns electrodes to network masks by nearest-voxel distance in MNI space: the Multiple-Demand mask, and Schaefer parcels selected by label (`SalVentAttn`, `Cont`, …). Returns per-network `inside` flags and distances |
 | `test_networks.m` | Loads the atlases, calls `electrodes_in_networks` per subject, forms `minDiff = min(ΔHFA_visual, ΔHFA_auditory)` per electrode, and fits `minDiff ~ network + (1|subject)` with `fitlme` for each network (Bonferroni-corrected across networks); plots the ΔHFA scatter, the electrode render and the in/out violin plots |
 | `plot_network_conn_scatter.m` | Same mixed model on the connectome-derived profiles (`Connectivity ~ minDiff + (1|subject)`) for MD, SalVentAttn, SomMot and Default, with the scatter and fitted CI band |
@@ -60,14 +60,14 @@ All three use the same inference scheme as fig1: Spearman ρ, bootstrap CIs, per
 | File | Contents |
 |---|---|
 | `accuracy.xlsx` | 19 × 4: `acc_withinA`, `acc_withinV`, `acc_crossAV`, `acc_crossVA` |
-| `dHFA_perElectrode.xlsx` | 372 context-general electrodes: `subID`, `dHFA_vis`, `dHFA_aud` |
+| `dHFA_perElectrode.xlsx` | 372 modality-general electrodes: `subID`, `dHFA_vis`, `dHFA_aud` |
 | `binary_network_masks.csv` | Same 372 electrodes: `subID` plus in/out flags (0/1) for `MDN`, `SAN`, `SMN`, `DMN` |
 | `<network>_7mmradius_network_profile.csv` | Per electrode: `minDiff` and normative `Connectivity` (Fisher z) to that network, at a 7 mm seed radius |
 
 ### normative_connectome_approach/
 
 Seed-based pipeline that estimates each electrode's whole-brain functional connectivity
-from the GSP 1000 normative connectome (via Lead-DBS) and summarises it per Yeo network,
+from the GSP 1000 normative connectome (via Lead-DBS) and summarizes it per Yeo network,
 for seed radii of 5–10 mm. It has its own README with the step-by-step instructions, plus
 `config.sh` (cluster paths) and `requirements.txt` (Python environment). The SLURM submit
 scripts assume a cluster; its output tables under `dfs/network_profiles/` are committed,

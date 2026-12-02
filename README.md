@@ -51,8 +51,8 @@ All three analyses use the same inference scheme as fig1: Spearman rho, bootstra
 | `cross_decoding.m` | Per subject: regularised LDA (`fitcdiscr`, γ = 0.5, uniform priors) on time-averaged HFA (−0.5 to 0 s) over modality-general channels. Within-task accuracy is leave-one-out cross-validated; cross-task accuracy trains on one modality and tests on the other (V→A and A→V). Saves `<subID>_cross_decoding.mat` |
 | `plot_boxplot_crossdec.m` | Collects the four accuracies per subject, tests accuracies against chance (one-sided Wilcoxon signed-rank vs. 0.5), and draws the box plots |
 | `electrodes_in_networks.m` | Assigns electrodes to network masks by nearest-voxel distance in MNI space: the Multiple-Demand mask, and Schaefer parcels selected by label (`SalVentAttn`, `Cont`, …). Returns per-network `inside` flags and distances |
-| `test_networks.m` | Loads the atlases, calls `electrodes_in_networks` per subject, forms `minDiff = min(ΔHFA_visual, ΔHFA_auditory)` per electrode, and fits `minDiff ~ network + (1|subject)` with `fitlme` for each network (Bonferroni-corrected across networks); plots the ΔHFA scatter, the electrode render and the in/out violin plots |
-| `plot_network_conn_scatter.m` | Same mixed model on the connectome-derived profiles (`Connectivity ~ minDiff + (1|subject)`) for MD, SalVentAttn, SomMot and Default, with the scatter and fitted CI band |
+| `test_networks.m` | Loads the atlases, calls `electrodes_in_networks` per subject, forms `minDiff = min(ΔHFA_visual, ΔHFA_auditory)` per electrode, fits `diffA ~ diffV + (1\|subject)` to relate ΔHFA across tasks, and fits `minDiff ~ network + (1\|subject)` with `fitlme` for each network (Bonferroni-corrected across networks); plots the ΔHFA scatter, the electrode render and the in/out violin plots |
+| `plot_network_conn_scatter.m` | Same mixed model on the connectome-derived profiles (`Connectivity ~ minDiff + (1\|subject)`) for MD, SalVentAttn, SomMot and Default, with the scatter and fitted CI band |
 
 ### fig3 source data
 
